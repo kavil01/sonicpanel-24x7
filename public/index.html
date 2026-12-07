@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SonicPanel — 24/7 Web Radio Control Panel</title>
+  <style>
+    :root {
+      --bg: #050a12;
+      --panel: #0c1526;
+      --card: #121f36;
+      --border: #23375c;
+      --accent: #38bdf8;
+      --btn: #0284c7;
+      --green: #10b981;
+      --gold: #f59e0b;
+      --purple: #a855f7;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 22px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+      cursor: pointer;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--btn); color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-gold { background: var(--gold); color: #1f1300; }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; }
+    .btn-block { width: 100%; justify-content: center; margin-top: 12px; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 10px 0 4px;
+      font-weight: 600;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 24px 18px 60px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .price { font-size: 28px; font-weight: 900; margin: 10px 0; }
+    .code {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #7dd3fc;
+      word-break: break-all;
+      margin-top: 6px;
+    }
+    .pill { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .p-live { background: rgba(16,185,129,0.2); color: #34d399; }
+    .p-off { background: rgba(239,68,68,0.2); color: #f87171; }
+    .p-plan { background: rgba(56,189,248,0.2); color: #7dd3fc; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar" id="topBar">
+    <div class="brand" onclick="goView('plansView')">SONICPANEL SERVER</div>
+    <div id="guestArea" style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-outline btn-sm" onclick="goView('plansView')">Plans</button>
+      <button class="btn btn-primary btn-sm" onclick="goView('authView')">Login Page</button>
+    </div>
+    <div id="loggedArea" class="hidden" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <span id="hdrPlanBadge" class="pill p-plan">FREE</span>
+      <span id="hdrUserMail" style="font-size:12px; color:var(--muted);"></span>
+      <button class="btn btn-outline btn-sm" onclick="goView('dashView')">Radio Dashboard</button>
+      <button class="btn btn-outline btn-sm" onclick="openAccountEditor()">Edit Account</button>
+      <button class="btn btn-red btn-sm" onclick="logoutUser()">Logout</button>
+    </div>
+  </header>
+
+  <!-- 1. PLANS & PRICING PAGE -->
+  <section id="plansView" class="container">
+    <div style="text-align:center; max-width:740px; margin:0 auto 24px;">
+      <h1 style="margin:0 0 10px; font-size:30px;">SonicPanel Multi-Station 24/7 Web Radio</h1>
+      <p style="color:var(--muted); margin:0;">
+        Free (200 MP3), Premium (1,000 MP3), and Ultra Premium (5,000 MP3) plans.
+        Create multiple radio stations and run 24/7 AutoDJ streams.
+      </p>
+    </div>
+
+    <div class="grid-3">
+      <div class="panel">
+        <span class="pill p-plan">FREE PLAN</span>
+        <h3 style="margin:10px 0 4px;">Free Starter</h3>
+        <div class="price">$0</div>
+        <p style="font-size:13px; color:var(--muted);">200 MP3 Songs • Multiple Stations • 24/7 AutoDJ • Share & Embed</p>
+        <button class="btn btn-primary btn-block" onclick="selectPlan('Free')">Select Free (200 MP3)</button>
+      </div>
+
+      <div class="panel" style="border-color:var(--gold);">
+        <span class="pill" style="background:rgba(245,158,11,0.2); color:#fbbf24;">PREMIUM PLAN</span>
+        <h3 style="margin:10px 0 4px;">Premium Studio</h3>
+        <div class="price" style="color:var(--gold);">$12/mo</div>
+        <p style="font-size:13px; color:var(--muted);">1,000 MP3 Songs • Multiple Stations • 24/7 AutoDJ • Share & Embed</p>
+        <button class="btn btn-gold btn-block" onclick="selectPlan('Premium')">Select Premium (1,000 MP3)</button>
+      </div>
+
+      <div class="panel" style="border-color:var(--purple);">
+        <span class="pill" style="background:rgba(168,85,247,0.2); color:#d8b4fe;">ULTRA PREMIUM</span>
+        <h3 style="margin:10px 0 4px;">Ultra Network</h3>
+        <div class="price" style="color:#c084fc;">$29/mo</div>
+        <p style="font-size:13px; color:var(--muted);">5,000 MP3 Songs • Multiple Stations • 24/7 AutoDJ • Priority</p>
+        <button class="btn btn-purple btn-block" onclick="selectPlan('Ultra Premium')">Select Ultra Premium</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. LOGIN & GMAIL SIGN-UP PAGE -->
+  <section id="authView" class="container hidden" style="max-width:440px;">
+    <div class="panel">
+      <h2 style="margin-top:0;">Broadcaster Login / Gmail Sign-Up</h2>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+        Selected Plan: <strong id="pickedPlanText" style="color:var(--accent);">Free</strong>
+      </div>
+      <label>Full Name (For New Account)</label>
+      <input type="text" id="regName" placeholder="Broadcaster Name" />
+      <label>Gmail Address</label>
+      <input type="email" id="regEmail" placeholder="name@gmail.com" />
+      <label>Password</label>
+      <input type="password" id="regPass" placeholder="Password" />
+
+      <button class="btn btn-primary btn-block" onclick="loginUser()">Login</button>
+      <button class="btn btn-green btn-block" onclick="signupOrGoogle()">Continue with Google / Sign-Up</button>
+      <div id="authErr" style="margin-top:10px; font-size:13px; color:#f87171;"></div>
+    </div>
+  </section>
+
+  <!-- 3. RADIO DASHBOARD -->
+  <section id="dashView" class="container hidden">
+    <div class="panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div>
+        <h2 id="activeStTitle" style="margin:0;">Station</h2>
+        <div id="activeStMeta" style="font-size:12px; color:var(--muted);"></div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <select id="stationSelector" onchange="onStationChange(this.value)" style="width:auto; min-width:180px;"></select>
+        <span id="activeStPill" class="pill p-off">OFFLINE</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin-top:0;">24/7 AutoDJ Broadcast Control</h3>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-green" onclick="doStreamCmd('start')">▶ Start 24/7 Stream</button>
+        <button class="btn btn-red" onclick="doStreamCmd('stop')">⏹ Stop Stream</button>
+        <button class="btn btn-outline" onclick="doStreamCmd('next')">⏭ Next Song</button>
+      </div>
+      <div style="margin-top:14px; font-size:14px;">
+        Now Playing: <strong id="nowPlayingText" style="color:#34d399;">Offline</strong>
+      </div>
+      <audio id="dashAudioPlayer" controls style="width:100%; margin-top:12px;"></audio>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3 style="margin-top:0;">Create New Radio Station</h3>
+        <label>Station Name</label>
+        <input type="text" id="newStNameInput" placeholder="e.g. King FM Radio" />
+        <label>Mount / Slug</label>
+        <input type="text" id="newStSlugInput" placeholder="e.g. kingfm" />
+        <button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="createNewStation()">Create Station</button>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-top:0;">Add MP3 Songs (File Upload OR MP3 URL)</h3>
+        <div id="quotaLabel" style="font-size:12px; color:var(--muted); margin-bottom:8px;"></div>
+
+        <input type="file" id="mp3FileInput" accept=".mp3,audio/*" multiple />
+        <button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="uploadMp3Files()">Upload MP3 Files</button>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+        <label>Or Add Direct / Cloud MP3 URL</label>
+        <input type="text" id="cloudSongTitle" placeholder="Song Title" style="margin-bottom:6px;" />
+        <input type="text" id="cloudSongUrl" placeholder="https://example.com/song.mp3" />
+        <button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="addCloudMp3Url()">Add MP3 URL</button>
+
+        <div id="uploadMsg" style="margin-top:8px; font-size:12px; color:#38bdf8;"></div>
+        <ul id="playlistUl" style="margin-top:10px; padding-left:18px; font-size:13px;"></ul>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="margin-top:0;">Streaming Link & Embed Player Code</h3>
+      <label>Shareable Listener Link</label>
+      <div class="code" id="shareUrlText"></div>
+      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="copyElem('shareUrlText')">Copy Link</button>
+        <a id="openWatchLink" href="#" target="_blank" class="btn btn-green btn-sm">Open Stream Link</a>
+      </div>
+
+      <label style="margin-top:14px;">Embed HTML Code (&lt;iframe&gt;)</label>
+      <div class="code" id="embedHtmlText"></div>
+      <button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="copyElem('embedHtmlText')">Copy Embed Code</button>
+    </div>
+  </section>
+
+  <!-- 4. EDIT ACCOUNT VIEW -->
+  <section id="accountView" class="container hidden" style="max-width:480px;">
+    <div class="panel">
+      <h2 style="margin-top:0;">Edit Account Details</h2>
+      <label>Display Name</label>
+      <input type="text" id="editNameInput" />
+      <label>Gmail Address</label>
+      <input type="email" id="editEmailInput" />
+      <label>Password</label>
+      <input type="password" id="editPassInput" />
+      <label>Subscription Plan</label>
+      <select id="editPlanSelect">
+        <option value="Free">Free (200 MP3)</option>
+        <option value="Premium">Premium (1,000 MP3)</option>
+        <option value="Ultra Premium">Ultra Premium (5,000 MP3)</option>
+      </select>
+      <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+        <button class="btn btn-green" onclick="saveAccountChanges()">Save Changes</button>
+        <button class="btn btn-outline" onclick="goView('dashView')">Back to Dashboard</button>
+      </div>
+      <div id="editAccountMsg" style="margin-top:10px; font-size:13px; color:#34d399;"></div>
+    </div>
+  </section>
+
+  <!-- 5. PUBLIC STREAM / EMBED PLAYER -->
+  <section id="watchView" class="container hidden" style="max-width:440px;">
+    <div class="panel" style="text-align:center;">
+      <span id="watchPill" class="pill p-off">OFFLINE</span>
+      <h2 id="watchTitle" style="margin:14px 0 4px;">Radio Station</h2>
+      <div id="watchMeta" style="font-size:12px; color:var(--muted);">24/7 AutoDJ</div>
+      <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px; margin:16px 0;">
+        <div style="font-size:11px; color:var(--muted);">NOW PLAYING</div>
+        <div id="watchSong" style="font-size:15px; font-weight:700; color:#38bdf8; margin-top:4px;">Ready</div>
+      </div>
+      <audio id="watchAudio" controls style="width:100%;"></audio>
+      <button class="btn btn-green btn-block" onclick="playWatchStream()">▶ Play Radio Stream</button>
+    </div>
+  </section>
+
+  <script>
+    const PLAN_LIMITS = { "Free": 200, "Premium": 1000, "Ultra Premium": 5000 };
+    const USERS_KEY = "sp_html_users_v1";
+    const STATIONS_KEY = "sp_html_stations_v1";
+    const SESS_KEY = "sp_html_session_v1";
+    const DB_NAME = "SonicPanelHtmlDB";
+    const STORE_NAME = "tracks";
+
+    let pickedPlan = "Free";
+    let userObj = null;
+    let stationList = [];
+    let selectedStId = null;
+    let watchStationId = null;
+    let activeBlobUrl = null;
+    let isAutoDjRunning = false;
+
+    function openTrackDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveTrackBlob(item) {
+      const db = await openTrackDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getTrackBlob(id) {
+      const db = await openTrackDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).get(id);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    const readUsers = () => JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
+    const writeUsers = (u) => localStorage.setItem(USERS_KEY, JSON.stringify(u));
+    const readStations = () => JSON.parse(localStorage.getItem(STATIONS_KEY) || "[]");
+    const writeStations = (s) => localStorage.setItem(STATIONS_KEY, JSON.stringify(s));
+
+    function goView(id) {
+      ["plansView", "authView", "dashView", "accountView", "watchView"].forEach((v) => {
+        document.getElementById(v).classList.add("hidden");
+      });
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function selectPlan(plan) {
+      pickedPlan = plan;
+      document.getElementById("pickedPlanText").textContent = plan;
+      goView("authView");
+    }
+
+    function ensureUserStation(user) {
+      const all = readStations();
+      if (!all.some((s) => s.ownerEmail === user.email)) {
+        const slug = user.name.toLowerCase().replace(/[^a-z0-9]/g, "") + Math.floor(100 + Math.random() * 899);
+        all.push({
+          id: "st_" + Date.now(),
+          ownerEmail: user.email,
+          name: `${user.name} FM`,
+          slug,
+          bitrate: "128 kbps MP3",
+          songs: [],
+          is24x7: false,
+          currentIndex: 0,
+          nowPlaying: "Offline"
+        });
+        writeStations(all);
+      }
+    }
+
+    function loginUser() {
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const password = document.getElementById("regPass").value;
+      const errEl = document.getElementById("authErr");
+      errEl.textContent = "";
+
+      const found = readUsers().find((u) => u.email === email && u.password === password);
+      if (!found) {
+        errEl.textContent = "Invalid Gmail or password.";
+        return;
+      }
+      ensureUserStation(found);
+      onAuthDone(found);
+    }
+
+    function signupOrGoogle() {
+      const nameInput = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const password = document.getElementById("regPass").value;
+      const errEl = document.getElementById("authErr");
+      errEl.textContent = "";
+
+      if (!email.includes("@") || password.length < 3) {
+        errEl.textContent = "Please enter a valid Gmail and password.";
+        return;
+      }
+
+      const users = readUsers();
+      let user = users.find((u) => u.email === email);
+      if (!user) {
+        user = {
+          name: nameInput || email.split("@")[0],
+          email,
+          password,
+          plan: pickedPlan
+        };
+        users.push(user);
+      } else {
+        if (nameInput) user.name = nameInput;
+        user.password = password;
+        user.plan = pickedPlan;
+      }
+
+      writeUsers(users);
+      ensureUserStation(user);
+      onAuthDone(user);
+    }
+
+    function onAuthDone(u) {
+      userObj = u;
+      localStorage.setItem(SESS_KEY, JSON.stringify(u));
+      document.getElementById("guestArea").classList.add("hidden");
+      document.getElementById("loggedArea").classList.remove("hidden");
+      document.getElementById("hdrUserMail").textContent = u.email;
+      document.getElementById("hdrPlanBadge").textContent = u.plan.toUpperCase();
+      goView("dashView");
+      refreshStations();
+    }
+
+    function logoutUser() {
+      stopPlayback();
+      localStorage.removeItem(SESS_KEY);
+      location.reload();
+    }
+
+    function openAccountEditor() {
+      document.getElementById("editNameInput").value = userObj.name;
+      document.getElementById("editEmailInput").value = userObj.email;
+      document.getElementById("editPassInput").value = userObj.password;
+      document.getElementById("editPlanSelect").value = userObj.plan;
+      document.getElementById("editAccountMsg").textContent = "";
+      goView("accountView");
+    }
+
+    function saveAccountChanges() {
+      const oldEmail = userObj.email;
+      const newName = document.getElementById("editNameInput").value.trim() || userObj.name;
+      const newEmail = document.getElementById("editEmailInput").value.trim().toLowerCase() || userObj.email;
+      const newPass = document.getElementById("editPassInput").value || userObj.password;
+      const newPlan = document.getElementById("editPlanSelect").value;
+
+      const users = readUsers().map((u) =>
+        u.email === oldEmail ? { name: newName, email: newEmail, password: newPass, plan: newPlan } : u
+      );
+      writeUsers(users);
+
+      const stations = readStations().map((s) =>
+        s.ownerEmail === oldEmail ? { ...s, ownerEmail: newEmail } : s
+      );
+      writeStations(stations);
+
+      userObj = { name: newName, email: newEmail, password: newPass, plan: newPlan };
+      localStorage.setItem(SESS_KEY, JSON.stringify(userObj));
+      document.getElementById("hdrUserMail").textContent = userObj.email;
+      document.getElementById("hdrPlanBadge").textContent = userObj.plan.toUpperCase();
+      document.getElementById("editAccountMsg").textContent = "Account updated successfully.";
+      refreshStations();
+    }
+
+    function refreshStations() {
+      stationList = readStations().filter((s) => s.ownerEmail === userObj.email);
+      if (!stationList.length) return;
+
+      if (!selectedStId || !stationList.some((s) => s.id === selectedStId)) {
+        selectedStId = stationList[0].id;
+      }
+
+      const sel = document.getElementById("stationSelector");
+      sel.innerHTML = "";
+      stationList.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `${s.name} (/${s.slug})`;
+        sel.appendChild(opt);
+      });
+      sel.value = selectedStId;
+      renderDash();
+    }
+
+    function onStationChange(id) {
+      stopPlayback();
+      selectedStId = id;
+      renderDash();
+    }
+
+    function persistStation(updated) {
+      const all = readStations().map((s) => (s.id === updated.id ? updated : s));
+      writeStations(all);
+    }
+
+    function renderDash() {
+      const st = stationList.find((s) => s.id === selectedStId);
+      if (!st) return;
+
+      const max = PLAN_LIMITS[userObj.plan] || 200;
+      document.getElementById("activeStTitle").textContent = st.name;
+      document.getElementById("activeStMeta").textContent = `Mount: /${st.slug} • ${st.bitrate} • Plan: ${userObj.plan}`;
+      document.getElementById("nowPlayingText").textContent = st.is24x7 ? st.nowPlaying : "Offline";
+      document.getElementById("quotaLabel").textContent = `Songs: ${st.songs.length} / ${max} (${userObj.plan})`;
+
+      const pill = document.getElementById("activeStPill");
+      pill.textContent = st.is24x7 ? "24/7 LIVE" : "OFFLINE";
+      pill.className = st.is24x7 ? "pill p-live" : "pill p-off";
+
+      const ul = document.getElementById("playlistUl");
+      ul.innerHTML = "";
+      st.songs.forEach((trk, i) => {
+        const li = document.createElement("li");
+        li.textContent = `${i + 1}. ${trk.title}`;
+        ul.appendChild(li);
+      });
+
+      const base = `${window.location.origin}${window.location.pathname}`;
+      const shareUrl = `${base}?watch=${encodeURIComponent(st.id)}`;
+      const embedCode = `<iframe src="${shareUrl}&embed=1" width="100%" height="340" style="border:none;border-radius:14px;" allow="autoplay"></iframe>`;
+
+      document.getElementById("shareUrlText").textContent = shareUrl;
+      document.getElementById("openWatchLink").href = shareUrl;
+      document.getElementById("embedHtmlText").textContent = embedCode;
+    }
+
+    function createNewStation() {
+      const name = document.getElementById("newStNameInput").value.trim();
+      const slugRaw = document.getElementById("newStSlugInput").value.trim();
+      if (!name) return alert("Please enter a station name.");
+
+      const slug = (slugRaw || name).toLowerCase().replace(/[^a-z0-9-]/g, "") + "_" + Math.floor(10 + Math.random() * 89);
+      const all = readStations();
+      const created = {
+        id: "st_" + Date.now(),
+        ownerEmail: userObj.email,
+        name,
+        slug,
+        bitrate: "128 kbps MP3",
+        songs: [],
+        is24x7: false,
+        currentIndex: 0,
+        nowPlaying: "Offline"
+      };
+      all.push(created);
+      writeStations(all);
+      selectedStId = created.id;
+      document.getElementById("newStNameInput").value = "";
+      document.getElementById("newStSlugInput").value = "";
+      refreshStations();
+    }
+
+    async function uploadMp3Files() {
+      const inp = document.getElementById("mp3FileInput");
+      const msg = document.getElementById("uploadMsg");
+      const st = stationList.find((s) => s.id === selectedStId);
+      const max = PLAN_LIMITS[userObj.plan] || 200;
+
+      if (!inp.files.length) return (msg.textContent = "Please choose MP3 files first.");
+      const slots = max - st.songs.length;
+      if (slots <= 0) return (msg.textContent = `Plan limit (${max} MP3) reached.`);
+
+      const files = Array.from(inp.files).slice(0, slots);
+      for (const f of files) {
+        const id = "trk_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        await saveTrackBlob({ id, blob: f });
+        st.songs.push({
+          id,
+          title: f.name.replace(/\.mp3$/i, ""),
+          sourceType: "blob"
+        });
+      }
+      persistStation(st);
+      inp.value = "";
+      msg.textContent = `${files.length} MP3 file(s) added.`;
+      refreshStations();
+    }
+
+    function addCloudMp3Url() {
+      const title = document.getElementById("cloudSongTitle").value.trim();
+      const url = document.getElementById("cloudSongUrl").value.trim();
+      const msg = document.getElementById("uploadMsg");
+      const st = stationList.find((s) => s.id === selectedStId);
+      const max = PLAN_LIMITS[userObj.plan] || 200;
+
+      if (!title || !/^https?:\/\//i.test(url)) {
+        msg.textContent = "Enter song title and valid http/https MP3 URL.";
+        return;
+      }
+      if (st.songs.length >= max) {
+        msg.textContent = `Plan limit (${max} MP3) reached.`;
+        return;
+      }
+
+      st.songs.push({
+        id: "url_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        title,
+        url,
+        sourceType: "url"
+      });
+      persistStation(st);
+      document.getElementById("cloudSongTitle").value = "";
+      document.getElementById("cloudSongUrl").value = "";
+      msg.textContent = "MP3 URL added to playlist.";
+      refreshStations();
+    }
+
+    async function playTrackAt(idx, audioEl) {
+      const st = stationList.find((s) => s.id === selectedStId);
+      if (!st || !st.songs.length) return;
+
+      const realIdx = ((idx % st.songs.length) + st.songs.length) % st.songs.length;
+      const song = st.songs[realIdx];
+
+      let srcUrl = "";
+      if (song.sourceType === "url") {
+        srcUrl = song.url;
+      } else {
+        const rec = await getTrackBlob(song.id);
+        if (!rec || !rec.blob) return;
+        if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+        activeBlobUrl = URL.createObjectURL(rec.blob);
+        srcUrl = activeBlobUrl;
+      }
+
+      st.currentIndex = realIdx;
+      st.nowPlaying = song.title;
+      st.is24x7 = true;
+      persistStation(st);
+      renderDash();
+
+      audioEl.src = srcUrl;
+      audioEl.onended = () => {
+        if (isAutoDjRunning) playTrackAt(realIdx + 1, audioEl);
+      };
+      await audioEl.play().catch(() => {});
+    }
+
+    function stopPlayback() {
+      isAutoDjRunning = false;
+      const aud = document.getElementById("dashAudioPlayer");
+      if (aud) {
+        aud.pause();
+        aud.removeAttribute("src");
+      }
+      const st = stationList.find((s) => s.id === selectedStId);
+      if (st) {
+        st.is24x7 = false;
+        st.nowPlaying = "Offline";
+        persistStation(st);
+        renderDash();
+      }
+    }
+
+    async function doStreamCmd(cmd) {
+      const st = stationList.find((s) => s.id === selectedStId);
+      if (!st || !st.songs.length) return alert("Please add MP3 songs first.");
+
+      const aud = document.getElementById("dashAudioPlayer");
+      if (cmd === "start") {
+        isAutoDjRunning = true;
+        await playTrackAt(st.currentIndex || 0, aud);
+      } else if (cmd === "next") {
+        isAutoDjRunning = true;
+        await playTrackAt((st.currentIndex || 0) + 1, aud);
+      } else if (cmd === "stop") {
+        stopPlayback();
+      }
+    }
+
+    function copyElem(id) {
+      navigator.clipboard.writeText(document.getElementById(id).textContent);
+      alert("Copied!");
+    }
+
+    function checkWatchMode() {
+      const params = new URLSearchParams(window.location.search);
+      const wId = params.get("watch");
+      const embed = params.get("embed") === "1";
+      if (!wId) return false;
+
+      watchStationId = wId;
+      goView("watchView");
+      if (embed) document.getElementById("topBar").classList.add("hidden");
+
+      const st = readStations().find((s) => s.id === wId);
+      if (!st) {
+        document.getElementById("watchTitle").textContent = "Stream Not Found";
+      } else {
+        document.getElementById("watchTitle").textContent = st.name;
+        document.getElementById("watchMeta").textContent = `${st.bitrate} • Mount: /${st.slug}`;
+        document.getElementById("watchSong").textContent = st.is24x7 ? st.nowPlaying : (st.songs[0]?.title || "No songs");
+        const pill = document.getElementById("watchPill");
+        pill.textContent = st.is24x7 ? "24/7 LIVE" : "READY";
+        pill.className = "pill p-live";
+      }
+      return true;
+    }
+
+    async function playWatchStream() {
+      const st = readStations().find((s) => s.id === watchStationId);
+      if (!st || !st.songs.length) return alert("No songs available in this stream.");
+      const aud = document.getElementById("watchAudio");
+
+      const playLoop = async (idx) => {
+        const song = st.songs[idx % st.songs.length];
+        let url = song.url || "";
+        if (song.sourceType === "blob") {
+          const rec = await getTrackBlob(song.id);
+          if (!rec || !rec.blob) return;
+          url = URL.createObjectURL(rec.blob);
+        }
+        document.getElementById("watchSong").textContent = song.title;
+        aud.src = url;
+        aud.onended = () => playLoop(idx + 1);
+        await aud.play().catch(() => {});
+      };
+
+      await playLoop(st.currentIndex || 0);
+    }
+
+    (function boot() {
+      if (checkWatchMode()) return;
+      const saved = localStorage.getItem(SESS_KEY);
+      if (saved) {
+        onAuthDone(JSON.parse(saved));
+      } else {
+        goView("plansView");
+      }
+    })();
+  </script>
+</body>
+</html>
